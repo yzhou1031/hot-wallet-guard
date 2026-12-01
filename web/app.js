@@ -110,6 +110,7 @@ const adminAbi = parseAbi([
 
 // ---------------------------------------------------------------- state
 let D; // deployment addresses
+const SNAPSHOT_MAX_AGE_S = 30;
 const labels = new Map();
 const S = {
   scanned: 0n,
@@ -119,6 +120,7 @@ const S = {
   snap: null,
   target: null, // block the snapshot was read at
   busy: false,
+  receivedAt: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -206,7 +208,11 @@ function outflow(l, asset, source) {
   return { asset, amount: l.args.value, to: l.args.to, tx: l.transactionHash, block: l.blockNumber, logIndex: l.logIndex, source };
 }
 const ts = (l) => S.blockTs.get(String(l.blockNumber ?? l.block));
-const evs = (name) => S.events.filter((e) => e.eventName === name);
+const chainEvents = (target = S.target) => S.events
+  .filter((e) => target == null || e.blockNumber <= target)
+  .slice().sort((a, b) => Number(a.blockNumber - b.blockNumber) || (a.logIndex ?? 0) - (b.logIndex ?? 0));
+const evs = (name, target = S.target) => chainEvents(target).filter((e) => e.eventName === name);
+const visibleOutflows = () => S.outflows.filter((o) => S.target == null || o.block <= S.target);
 
 async function readSnapshot(blockNumber) {
   const r = (address, abi, functionName, args) => client.readContract({ address, abi, functionName, args, blockNumber });
@@ -227,9 +233,9 @@ async function readSnapshot(blockNumber) {
     r(D.subscription, subAbi, 'operatorBps'), r(D.subscription, subAbi, 'vaults', [D.registry]),
   ]);
   const wInfo = await Promise.all(watchers.map((w) => r(D.registry, registryAbi, 'watchers', [w])));
-  const qIds = evs('PayoutQueued').map((e) => e.args.id).slice(-25);
+  const qIds = evs('PayoutQueued', blockNumber).map((e) => e.args.id).slice(-25);
   const qInfo = await Promise.all(qIds.map((id) => r(D.payoutModule, moduleAbi, 'queue', [id])));
-  const tIds = evs('Scheduled').map((e) => e.args.id).slice(-25);
+  const tIds = [...new Set(evs('Scheduled', blockNumber).slice().reverse().map((e) => e.args.id))].slice(0, 25);
   const tInfo = await Promise.all(tIds.map((id) => r(D.timelock, timelockAbi, 'readyAt', [id])));
   const asset = (cfg, use, bal) => ({
     enabled: cfg[0], window: Number(cfg[1]), maxPayouts: Number(cfg[2]), cap: cfg[3], threshold: cfg[4], spent: use[0], count: Number(use[1]), balance: bal,
@@ -266,7 +272,7 @@ function renderBanner(s) {
   let cls; let title; let reason; let key;
   if (s.status === 3) {
     key = '3'; cls = 'b-incident'; title = 'Incident pause';
-    const last = [...S.events].reverse().find((e) => e.eventName === 'Escalated' || e.eventName === 'OwnerPaused');
+    const last = chainEvents().reverse().find((e) => e.eventName === 'Escalated' || e.eventName === 'OwnerPaused');
     const who = last?.eventName === 'Escalated' ? `Guardian ${addr(last.args.guardian)} escalated a watchtower pause` : 'The cold owners paused payouts';
     reason = `${who}. Payouts stay blocked until the owners approve <span class="mono">resumeFromIncident</span> through the timelock, and monitoring is fresh again.`;
   } else if (s.status === 2) {
@@ -276,6 +282,12 @@ function renderBanner(s) {
     key = '1'; cls = 'b-lock'; title = 'Locked: monitoring is stale';
     const latest = Math.max(0, ...s.watchers.map((w) => w.lastHeartbeat));
     reason = `${fresh === 0 ? 'No watchtower has' : `Only ${fresh} of ${s.watchers.length} watchtowers have`} a fresh heartbeat; ${s.minFresh} are required. Every payout is refused until enough watchtowers report again, so losing the monitors fails closed.${latest ? ` Last heartbeat ${ago(latest)}.` : ''}`;
+  } else if (fresh < s.minFresh) {
+    key = 'estimate'; cls = 'b-lock'; title = 'Monitoring freshness may have expired';
+    reason = `The browser estimates ${fresh} fresh watchtowers; ${s.minFresh} are required. Last observed on-chain state: available at block ${blockLink(S.target)}. Waiting for a fresh chain read to confirm the current payout state.`;
+  } else if (S.receivedAt == null || now() - S.receivedAt > SNAPSHOT_MAX_AGE_S) {
+    key = 'unknown'; cls = 'b-loading'; title = 'Status needs a fresh chain read';
+    reason = `Last observed on-chain state: available at block ${blockLink(S.target)}. The snapshot is too old to report current payout availability.`;
   } else {
     const tripped = capTripped(s);
     if (tripped.length) {
@@ -288,7 +300,7 @@ function renderBanner(s) {
       }).join(' ');
     } else {
       key = '0'; cls = 'b-ok'; title = 'Payouts open';
-      reason = `${fresh} of ${s.watchers.length} watchtowers are reporting. A stolen payout key could move at most the rolling cap before a watchtower pauses it.`;
+      reason = `${fresh} of ${s.watchers.length} watchtowers are estimated fresh. Payouts are constrained by each asset's rolling cap and require fresh monitoring.`;
     }
   }
   $('banner').className = `banner ${cls}`;
@@ -297,9 +309,10 @@ function renderBanner(s) {
   const eth = s.assets[NATIVE]; const tok = s.assets[lc(D.token)];
   $('state-facts').innerHTML = [
     `Safe holds <b>${amount(NATIVE, eth.balance)}</b> · <b>${amount(D.token, tok.balance)}</b>`,
-    `Fresh watchtowers <b>${fresh}/${s.watchers.length}</b> (need ${s.minFresh})`,
+    `Fresh watchtowers (estimated) <b>${fresh}/${s.watchers.length}</b> (need ${s.minFresh})`,
     `Window budget left <b>${amount(NATIVE, eth.cap > eth.spent ? eth.cap - eth.spent : 0n)}</b>`,
     `Read at block <b>${Number(S.target).toLocaleString('en-US')}</b>`,
+    `Snapshot received ${S.receivedAt == null ? 'at an unknown time' : ago(S.receivedAt)}`,
   ].map((x) => `<span>${x}</span>`).join('');
   for (const el of document.querySelectorAll('.lg')) el.classList.toggle('on', el.dataset.s === key);
 }
@@ -363,9 +376,9 @@ function renderQueue(s) {
 
 function renderPauses(s) {
   const names = ['TemporaryPause', 'Escalated', 'OwnerPaused', 'IncidentResolved', 'WatcherRearmed'];
-  const list = S.events.filter((e) => names.includes(e.eventName)).slice().reverse().slice(0, 8);
+  const list = chainEvents().filter((e) => names.includes(e.eventName)).reverse().slice(0, 8);
   if (!list.length) { $('pauses').innerHTML = '<p class="empty">No pauses yet.</p>'; return; }
-  const sorted = S.outflows.slice().sort((a, b) => Number(a.block - b.block) || a.logIndex - b.logIndex);
+  const sorted = visibleOutflows().sort((a, b) => Number(a.block - b.block) || a.logIndex - b.logIndex);
   $('pauses').innerHTML = `<ul class="list">${list.map((e) => {
     const t = ts(e);
     let title; let detail = '';
@@ -391,7 +404,7 @@ function renderPauses(s) {
 
 function renderOutflows() {
   const viaModule = new Set(evs('PayoutExecuted').map((e) => e.transactionHash));
-  const rows = S.outflows.slice().sort((a, b) => Number(b.block - a.block) || b.logIndex - a.logIndex).slice(0, 15).map((o) => {
+  const rows = visibleOutflows().sort((a, b) => Number(b.block - a.block) || b.logIndex - a.logIndex).slice(0, 15).map((o) => {
     const t = ts(o);
     const path = viaModule.has(o.transactionHash ?? o.tx) ? pill('payout module', 'ok') : pill('owner transaction');
     return `<tr><td>${t ? ago(t) : '…'}<span class="sm">block ${Number(o.block).toLocaleString('en-US')}</span></td><td class="num">${amount(o.asset, o.amount)}</td><td>${addr(o.to)}</td><td><span class="sm" style="color:inherit">${o.source}</span></td><td>${path}</td><td>${txLink(o.tx)}</td></tr>`;
@@ -400,16 +413,28 @@ function renderOutflows() {
 }
 
 function renderTimelock(s) {
-  const status = new Map();
-  for (const e of evs('Consumed')) status.set(e.args.id, pill('executed', 'ok'));
-  for (const e of evs('Cancelled')) status.set(e.args.id, pill('cancelled'));
-  for (const e of evs('Vetoed')) status.set(e.args.id, pill(`vetoed by ${labels.get(lc(e.args.guardian)) || 'guardian'}`, 'bad'));
+  const cycles = [];
+  const current = new Map();
+  for (const e of chainEvents()) {
+    if (e.eventName === 'Scheduled') {
+      const cycle = {event: e, status: null};
+      cycles.push(cycle);
+      current.set(e.args.id, cycle);
+    } else if (current.has(e.args?.id)) {
+      const cycle = current.get(e.args.id);
+      if (e.eventName === 'Consumed') cycle.status = pill('executed', 'ok');
+      if (e.eventName === 'Cancelled') cycle.status = pill('cancelled');
+      if (e.eventName === 'Vetoed') cycle.status = pill(`vetoed by ${labels.get(lc(e.args.guardian)) || 'guardian'}`, 'bad');
+    }
+  }
   const ready = new Map(s.timelock.map((t) => [t.id, t.readyAt]));
-  const items = evs('Scheduled').slice().reverse().slice(0, 6).map((e) => {
-    let st = status.get(e.args.id);
+  const items = cycles.reverse().slice(0, 6).map((cycle) => {
+    const e = cycle.event;
+    let st = cycle.status;
     if (!st) {
-      const r = ready.get(e.args.id) || Number(e.args.readyAt);
-      st = r > now() ? pill(`in review · ${until(r, 'matured')}`, 'warn') : pill('matured · owners may execute', 'lock');
+      const r = ready.get(e.args.id);
+      st = !r ? pill('not active in this snapshot')
+        : r > now() ? pill(`in review · ${until(r, 'matured')}`, 'warn') : pill('matured · owners may execute', 'lock');
     }
     return `<li><div class="l1"><span>${describeCall(e.args.to, e.args.value, e.args.data)}</span>${st}</div><div class="l2">Scheduled ${ts(e) ? ago(ts(e)) : ''} · ${txLink(e.transactionHash)}</div></li>`;
   });
@@ -465,6 +490,7 @@ async function refresh() {
     const snap = await readSnapshot(target);
     S.snap = snap;
     S.target = target;
+    S.receivedAt = now();
     $('conn').textContent = 'live';
     $('conn').className = 'conn live';
     $('head').innerHTML = `block ${blockLink(target)}`;

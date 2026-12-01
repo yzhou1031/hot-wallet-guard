@@ -1,0 +1,508 @@
+{
+  "schema_version": 1,
+  "exported_at_utc": "2026-12-01T18:31:34.133513+00:00",
+  "kind": "historical_watchtower_log_export",
+  "window_s": 60,
+  "comparative_coverage_measured": false,
+  "limitations": [
+    "Historical process observations, not a new chain experiment.",
+    "No trace denominator, baseline gas comparison or false-pause workload.",
+    "Heartbeat counted/uncounted status is not present in legacy process logs."
+  ],
+  "records": [
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247119,
+      "status": 1,
+      "gasUsed": 58905,
+      "t": 1796088386.887,
+      "checkpoint": 12247117,
+      "tx": "0xcd276398cc2002f537bd4005ce81afb2f6911997b155974a047071c79b3d554b"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247120,
+      "status": 1,
+      "gasUsed": 58905,
+      "t": 1796088397.017,
+      "checkpoint": 12247117,
+      "tx": "0xd32c02688edcbeb896b5eb805564200942133e8974baed56e612ca59e80d23f6"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247120,
+      "status": 1,
+      "gasUsed": 156825,
+      "t": 1796088397.391,
+      "checkpoint": 12247117,
+      "tx": "0x55a57b13310be1c55c634037c9fef0c401eac3422990b169e89cf906bcecac2d"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247122,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796088422.005,
+      "checkpoint": 12247119,
+      "tx": "0x7522bccd51268078e0b50102d595ec4b40c729495f7289cc8e44cc91dba3a4ca"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247123,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796088434.23,
+      "checkpoint": 12247120,
+      "tx": "0x856dbb91ca4afddf7c0433e07d39ad7e225f0f74d67dc275f69cf132edb02cc9"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247123,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796088434.23,
+      "checkpoint": 12247120,
+      "tx": "0x2de021f039c1ae6721348aa1cbbe7ee70a9b4bd71ab28c8353a1fa20e1730a55"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247125,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796088457.701,
+      "checkpoint": 12247122,
+      "tx": "0x6ece622ea6aa851bbe0cdfa1dcc370407e404c908b586257bb06cfc531ba7789"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247126,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796088469.682,
+      "checkpoint": 12247123,
+      "tx": "0x7c8247263a80ba431d5241e1312b30093c36519781df8d69eff3736ca443a162"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247127,
+      "status": 1,
+      "gasUsed": 33724,
+      "t": 1796088482.16,
+      "checkpoint": 12247125,
+      "tx": "0x165b5af126d4bea2f99138d21cdaac3a2a033f4b38f4e1fd56b4193ba914c8ff"
+    },
+    {
+      "type": "outflow",
+      "watcher": 3,
+      "block": 12247126,
+      "observed_after_s": 14.2,
+      "log_index": 252,
+      "t": 1796088482.25,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x5dce7f12425fc6ebde16a8bcc49ec1125d5f5d79e52ce52f5191320b24827f1c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 3,
+      "block": 12247126,
+      "observed_after_s": 14.2,
+      "log_index": 255,
+      "t": 1796088482.253,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x2c7a6207b0f04b20e14f850386b617b9853812b974aced6773ff57f42a7ef34a",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 3,
+      "block": 12247126,
+      "observed_after_s": 14.2,
+      "log_index": 258,
+      "t": 1796088482.256,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "detect",
+      "watcher": 3,
+      "detect_after_s": 14.2,
+      "t": 1796088482.257,
+      "trigger_block": 12247126,
+      "threshold": 6000000000000000,
+      "window_total": 6000000000000000,
+      "trigger_tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "asset": "ETH"
+    },
+    {
+      "type": "outflow",
+      "watcher": 1,
+      "block": 12247126,
+      "observed_after_s": 17.9,
+      "log_index": 252,
+      "t": 1796088485.873,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x5dce7f12425fc6ebde16a8bcc49ec1125d5f5d79e52ce52f5191320b24827f1c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 1,
+      "block": 12247126,
+      "observed_after_s": 17.9,
+      "log_index": 255,
+      "t": 1796088485.877,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x2c7a6207b0f04b20e14f850386b617b9853812b974aced6773ff57f42a7ef34a",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 1,
+      "block": 12247126,
+      "observed_after_s": 17.9,
+      "log_index": 258,
+      "t": 1796088485.88,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "detect",
+      "watcher": 1,
+      "detect_after_s": 17.9,
+      "t": 1796088485.881,
+      "trigger_block": 12247126,
+      "threshold": 6000000000000000,
+      "window_total": 6000000000000000,
+      "trigger_tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "asset": "ETH"
+    },
+    {
+      "type": "pause_sent",
+      "watcher": 1,
+      "inclusion_after_s": 24,
+      "block": 12247128,
+      "status": 1,
+      "gasUsed": 142249,
+      "t": 1796088493.053,
+      "blocks_after_trigger": 2,
+      "tx": "0xad7cdd85740dc09d05befc59eb82e9e19eb52434bad9eb27d44d6fe02df60212"
+    },
+    {
+      "type": "outflow",
+      "watcher": 1,
+      "block": 12247126,
+      "observed_after_s": 17.9,
+      "log_index": 261,
+      "t": 1796088493.061,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x9b156433a950b4758797b73b40859c0653be00ffc3c80ad678a18011fbd34350",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247128,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796088493.112,
+      "checkpoint": 12247125,
+      "tx": "0xb47b155088ddd45d4ecb43f129e08bcc214e34cecf7edb84386687aed7f9b759"
+    },
+    {
+      "type": "outflow",
+      "watcher": 2,
+      "block": 12247126,
+      "observed_after_s": 28.7,
+      "log_index": 252,
+      "t": 1796088496.727,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x5dce7f12425fc6ebde16a8bcc49ec1125d5f5d79e52ce52f5191320b24827f1c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 2,
+      "block": 12247126,
+      "observed_after_s": 28.7,
+      "log_index": 255,
+      "t": 1796088496.735,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x2c7a6207b0f04b20e14f850386b617b9853812b974aced6773ff57f42a7ef34a",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "outflow",
+      "watcher": 2,
+      "block": 12247126,
+      "observed_after_s": 28.7,
+      "log_index": 258,
+      "t": 1796088496.742,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "detect",
+      "watcher": 2,
+      "detect_after_s": 28.7,
+      "t": 1796088496.746,
+      "trigger_block": 12247126,
+      "threshold": 6000000000000000,
+      "window_total": 6000000000000000,
+      "trigger_tx": "0x71736f9d6328c02a5d20d0750e8df5742a24a09f3db66ec7a634b2cd5a89172c",
+      "asset": "ETH"
+    },
+    {
+      "type": "outflow",
+      "watcher": 2,
+      "block": 12247126,
+      "observed_after_s": 28.7,
+      "log_index": 261,
+      "t": 1796088500.686,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x9b156433a950b4758797b73b40859c0653be00ffc3c80ad678a18011fbd34350",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247130,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796088517.299,
+      "checkpoint": 12247127,
+      "tx": "0x697b9eb9289cff4dfd6e4808a1cbe66e66a5b4469d3be1c6bfb701eac04f4ee5"
+    },
+    {
+      "type": "pause_sent",
+      "watcher": 3,
+      "inclusion_after_s": 48,
+      "block": 12247130,
+      "status": 0,
+      "gasUsed": 19975,
+      "t": 1796088518.068,
+      "blocks_after_trigger": 4,
+      "tx": "0xad635f4530aae08c6e9dc912048dec0b1073789ee8bbf2ae7c7cddc2e8226fe2"
+    },
+    {
+      "type": "outflow",
+      "watcher": 3,
+      "block": 12247126,
+      "observed_after_s": 14.2,
+      "log_index": 261,
+      "t": 1796088518.076,
+      "block_ts": 1796088468,
+      "amount": 2000000000000000,
+      "tx": "0x9b156433a950b4758797b73b40859c0653be00ffc3c80ad678a18011fbd34350",
+      "to": "0x000000000000000000000000000000000000dead",
+      "asset": "ETH",
+      "source": "EIP-7708"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247131,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796088529.719,
+      "checkpoint": 12247128,
+      "tx": "0xd882a6e83d55aeae36df905d02100e2e1c3b691f3f9a3f9adf4fcec4d4a4d836"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247131,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796088530.275,
+      "checkpoint": 12247126,
+      "tx": "0x96bfbe7620e980548ae78217ffcaf9f636ee84ff6eae828434149adcdd7d8134"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247132,
+      "status": 1,
+      "gasUsed": 33724,
+      "t": 1796088541.686,
+      "checkpoint": 12247130,
+      "tx": "0x23c537eb8caba8691bc848e399d5982c9f5d17371448224480421dd085f6e617"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247464,
+      "status": 1,
+      "gasUsed": 58917,
+      "t": 1796092777.567,
+      "checkpoint": 12247460,
+      "tx": "0x02915a8b19c5a9fca2849e40f4f60341e82d2697bdb342466988907ddd58284b"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247464,
+      "status": 1,
+      "gasUsed": 58905,
+      "t": 1796092777.626,
+      "checkpoint": 12247461,
+      "tx": "0xce1f08675630a9db5b5ba646e34baa01c296ce34cac10949d0676f98d16f0886"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247464,
+      "status": 1,
+      "gasUsed": 58905,
+      "t": 1796092777.989,
+      "checkpoint": 12247461,
+      "tx": "0xe501646bea50817742bdc8539a1871dd63a8bfd55c1f9432cba54ea1a79ea9b0"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247467,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796092813.185,
+      "checkpoint": 12247464,
+      "tx": "0x873a49f716e770f39c9404373be659c06c21e35108e40dfe7122779f61f64fa3"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 2,
+      "block": 12247467,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796092813.362,
+      "checkpoint": 12247464,
+      "tx": "0x5d21708ffdf53e63c3152e75d49b253f50b271a982edfa766f9635835f1666f2"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 3,
+      "block": 12247467,
+      "status": 0,
+      "gasUsed": 40898,
+      "t": 1796092813.362,
+      "checkpoint": 12247464,
+      "tx": "0x1263230d72e048aaa7f41e7df2085c8b93a2878e5d354f906c978f908cc643ac"
+    },
+    {
+      "type": "heartbeat",
+      "watcher": 1,
+      "block": 12247469,
+      "status": 1,
+      "gasUsed": 58905,
+      "t": 1796092836.866,
+      "checkpoint": 12247467,
+      "tx": "0x65cc796e46a0f251fb5e419a05f50949d14ecdfffe93e770ca13506b0c4c6d66"
+    }
+  ],
+  "trials": [
+    {
+      "watcher": 3,
+      "trigger_block": 12247126,
+      "first_block": 12247126,
+      "first_ts": 1796088468,
+      "asset": "ETH",
+      "observation_after_first_s": 14.257,
+      "inclusion_after_first_s": 48,
+      "blocks_after_first": 4,
+      "pause_status": 0,
+      "pause_tx": "0xad635f4530aae08c6e9dc912048dec0b1073789ee8bbf2ae7c7cddc2e8226fe2"
+    },
+    {
+      "watcher": 1,
+      "trigger_block": 12247126,
+      "first_block": 12247126,
+      "first_ts": 1796088468,
+      "asset": "ETH",
+      "observation_after_first_s": 17.881,
+      "inclusion_after_first_s": 24,
+      "blocks_after_first": 2,
+      "pause_status": 1,
+      "pause_tx": "0xad7cdd85740dc09d05befc59eb82e9e19eb52434bad9eb27d44d6fe02df60212"
+    },
+    {
+      "watcher": 2,
+      "trigger_block": 12247126,
+      "first_block": 12247126,
+      "first_ts": 1796088468,
+      "asset": "ETH",
+      "observation_after_first_s": 28.746
+    }
+  ],
+  "heartbeat_gas_cases": [
+    {
+      "status": 0,
+      "gas_used": 40898,
+      "count": 7
+    },
+    {
+      "status": 1,
+      "gas_used": 33724,
+      "count": 2
+    },
+    {
+      "status": 1,
+      "gas_used": 58905,
+      "count": 5
+    },
+    {
+      "status": 1,
+      "gas_used": 58917,
+      "count": 6
+    },
+    {
+      "status": 1,
+      "gas_used": 156825,
+      "count": 1
+    }
+  ]
+}

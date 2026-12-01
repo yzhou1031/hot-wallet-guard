@@ -166,6 +166,9 @@ contract Deploy is Script {
         d.moduleGuard = new PayoutModuleGuard(safe, address(d.module));
         d.token = new DemoToken();
         d.subscription = new Subscription(r.platform, SUB_PRICE, PLATFORM_BPS, GUARDIAN_BPS);
+        if (r.platform == r.deployer) {
+            d.subscription.setRegistryAllowed(address(d.registry), true);
+        }
     }
 
     /// @dev Owner-signed setup. The owner guard goes in last; after that, every change follows the guard's rules.
@@ -294,6 +297,9 @@ contract Deploy is Script {
         console.log("ModuleGuard:   ", address(d.moduleGuard));
         console.log("DemoToken:     ", address(d.token));
         console.log("Subscription:  ", address(d.subscription));
+        if (r.platform != r.deployer) {
+            console.log("Billing pending: platform must call setRegistryAllowed(registry, true)");
+        }
         console.log("Written to", path);
     }
 }

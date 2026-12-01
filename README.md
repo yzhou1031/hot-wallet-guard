@@ -21,7 +21,7 @@ own when fewer than two watchtowers are reporting.
 forge test
 ```
 
-There are 67 tests against a real Safe v1.5.0 proxy with 2-of-3 cold owners:
+The Solidity tests run against a real Safe v1.5.0 proxy with 2-of-3 cold owners:
 
 - **Scene 1, compromised signer** (`PayoutModule.t.sol`): split drains, window boundaries, failed transfers, deposits, queue rechecks, operator revocation.
 - **Scenes 2 and 3, pause and monitors offline** (`Registry.t.sol`): single-watcher pause, 2-of-3 lockout with no transaction needed, bounded interruption, incident recovery.
@@ -31,13 +31,24 @@ There are 67 tests against a real Safe v1.5.0 proxy with 2-of-3 cold owners:
 
 Scene 0 (the EIP-7708 receipt log on Sepolia) is in `scene0/`.
 
+Offline checks used by CI:
+
+```bash
+python -m pip install web3==7.16.0 pytest
+python -m pytest watchtower/tests ops/tests scene0/tests script/tests -q
+node --check web/app.js
+node --test web/tests/*.test.cjs
+```
+
+These tests simulate RPC failures and chain reorganizations. They do not send live transactions.
+
 ## Watchtowers (`watchtower/`)
 
-A watchtower is a Python process with its own key, RPC provider and state. It:
-- reads each new block's logs, with a parent-hash reorg check and backfill from its saved checkpoint on restart;
-- detects ETH outflows from the Safe with **EIP-7708 system logs** (address `0xff…fe`, topic1 = Safe) and token outflows from `Transfer` logs. It does not use traces or app events;
-- pauses when gross outflow inside 60 s reaches the threshold (default 0.006 ETH, 60% of the cap);
-- heartbeats its processed checkpoint every 20 s, but only while it is caught up. If it falls behind, it stops vouching.
+Each watchtower uses its own signing key, RPC endpoint and local state. It checks parent hashes across each range, requests logs by the hash of each verified block (EIP-234), and checks each returned log against that block. An RPC log backend that does not recognize the hash must return an error, which withholds the heartbeat. The detector counts ETH outflows from the Safe in **EIP-7708 system logs** (address `0xff…fe`, topic1 = Safe) and token outflows in allowlisted ERC-20 `Transfer` logs. A gross outflow of 0.006 ETH within 60 seconds triggers a pause attempt by default.
+
+The watcher saves the detector window, cooldowns and pending pause responses together. On restart it validates the saved checkpoint against its provider, even if the head height is unchanged. For a legacy file containing only block hashes, it searches backward for a full detector window without Safe outflows, then replays forward to restore both event history and trigger cooldowns. Sustained activity can require replay from the deployment start block, or from genesis when the manifest omits it. The watcher withholds heartbeats until this replay catches up. During a reorganization, the watcher restores the latest matching checkpoint and replays its successors. If none of the 64 retained checkpoints matches, it withholds heartbeats until a verified history is available.
+
+Before broadcasting a pause, the watcher saves the signed transaction and its hash locally. After an ambiguous result it checks the receipt and pending transaction by hash. If the provider has lost the transaction and the trigger is still canonical, the watcher can rebroadcast the same signed bytes. Pending transactions, inconsistent receipts and unresolved history withhold heartbeats. An orphaned trigger with an outstanding signature requires a reconciled outcome before monitoring can report healthy again. Dry runs use a separate checkpoint file.
 
 ```bash
 python -m venv watchtower/.venv && watchtower/.venv/Scripts/python -m pip install web3==7.16.0 pytest
@@ -47,10 +58,11 @@ bash script/attack.sh                 # Scene 2: hot-key burst; a watcher pauses
 bash script/watchtowers.sh stop
 ```
 
-Everything a watcher sees or does goes to `watchtower/logs/watcher<N>.jsonl`, which holds the latency measurements.
-The detector has unit tests: `watchtower/.venv/Scripts/python -m pytest watchtower/tests`.
+The watcher writes observations and responses to `watchtower/logs/watcher<N>.jsonl`. Detection and inclusion latency start at the block timestamp of the first counted outflow. Logs identify the first block and the threshold-crossing block separately. Run the offline detector and watchtower tests with `watchtower/.venv/Scripts/python -m pytest watchtower/tests`.
 
 ## Owner and guardian operations (`ops/`)
+
+Legacy replay retains its original cutoff across restarts: expired historical triggers rebuild detector cooldowns without sending new pauses. Already saved pending responses are still reconciled even after their original window expires.
 
 `python -m ops` sends owner-signed Safe transactions. It signs with the threshold of cold owner keys in `.env.demo`
 and relays them from a funded account (`RELAYER_PK`, default Guardian 1). The relayer only pays gas and cannot change
@@ -92,6 +104,29 @@ cd web && npx vercel deploy --prod --yes       # redeploy (static, no build step
 ```
 
 `web/deployment.json` is a copy of `deployments/11155111.json`. Copy it again after a redeploy.
+
+The page distinguishes observed chain state from browser estimates of heartbeat freshness. An expired estimate or a snapshot older than 30 seconds cannot show a green payout-open banner. Timelock history follows each schedule cycle, including a new schedule of a previously vetoed action.
+
+## Subscription enrollment and refunds
+
+Only the subscription's immutable `platform` can call `setRegistryAllowed(registry, true)`. The platform must vet the address as a known direct `WatchtowerRegistry` deployment; interface compatibility alone does not establish trust. Removing approval blocks new payments while allowing funded epochs to settle. Each funded epoch retains its payer and remaining operator reserve, so later payers cannot redirect earlier refunds and claims cannot consume other pools. Integer-division residue stays in its epoch.
+
+The deployment script enrolls the new registry automatically when `PLATFORM` is the deployer. A custom platform must submit enrollment itself before billing can accept payments. The script reports that pending action. The old Sepolia Subscription is unchanged by these source edits and must be replaced before using the corrected accounting.
+
+## Experiment evidence
+
+Scene 0 is a strict read-only gate: by default it requires three distinct transfers with matching successful receipts at every supplied Sepolia endpoint. It returns a nonzero exit for insufficient samples, unavailable receipts, a wrong chain or malformed/mismatched logs. Endpoint credentials are omitted from its output.
+
+```bash
+python -I scene0/scene0.py https://ethereum-sepolia-rpc.publicnode.com --json-out evidence/scene0-new-run.json
+python script/export_evidence.py watchtower/logs/watcher1.jsonl watchtower/logs/watcher2.jsonl watchtower/logs/watcher3.jsonl --out evidence/watchtower-2026-11-30.json
+```
+
+The checked-in watcher JSON exports allowlisted public fields from the November 30 logs, excluding provider URLs, error text and keys. Its three watcher observations concern **one burst**, not three independent trials. It includes successful and reverted heartbeat gas cases separately. It does not establish exhaustive transfer coverage.
+
+The repaired Scene 0 gate passed on December 1 with three transfers checked against both publicnode and Tenderly (six matching successful receipts). The sanitized result is in `evidence/scene0-2026-12-01.json`; provider aliases follow the command used: rpc-1 publicnode, rpc-2 Tenderly.
+
+Before paper results are final, collect the PRD's N4/N5 comparisons: trace-derived ETH ground truth; protocol logs vs application events vs traces for coverage, latency and RPC calls; equivalent plain Safe, Allowance Module and protected payout gas; and false pauses under a normal workload. Those measurements remain outstanding. The live deployment and hosted page have not been updated by these local repairs.
 
 ## Deploy to Sepolia
 

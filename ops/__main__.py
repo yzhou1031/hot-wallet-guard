@@ -80,9 +80,7 @@ class Ops:
                     sig = f"{item['name']}({','.join(i['type'] for i in item['inputs'])})"
                     self.errors["0x" + keccak(text=sig)[:4].hex()] = sig
         relayer_key = env.get("RELAYER_PK") or env.get("GUARDIAN1_PK")
-        if not relayer_key:
-            sys.exit("no relayer: set RELAYER_PK or GUARDIAN1_PK in .env.demo")
-        self.relayer = Account.from_key(relayer_key)
+        self.relayer = Account.from_key(relayer_key) if relayer_key else None
         self._nonce = 0
         self._min_block = 0  # block of our last included transaction
         try:
@@ -97,7 +95,7 @@ class Ops:
         owners = {o.lower() for o in self.safe.functions.getOwners().call()}
         threshold = self.safe.functions.getThreshold().call()
         accts = [Account.from_key(self.env[f"OWNER{i}_PK"]) for i in (1, 2, 3) if self.env.get(f"OWNER{i}_PK")]
-        accts = [a for a in accts if a.address.lower() in owners]
+        accts = list({a.address.lower(): a for a in accts if a.address.lower() in owners}.values())
         if len(accts) < threshold:
             sys.exit(f"need {threshold} owner keys in .env.demo, found {len(accts)}")
         return sorted(accts[:threshold], key=lambda a: int(a.address, 16))  # Safe wants ascending signers
@@ -145,6 +143,8 @@ class Ops:
     def send(self, fn, label: str, sender=None) -> dict:
         """Simulate, then send from `sender` (default: relayer). Exits with the decoded reason if it would revert."""
         acct = sender or self.relayer
+        if acct is None:
+            sys.exit("no relayer: set RELAYER_PK or GUARDIAN1_PK in .env.demo. Nothing sent.")
         try:
             fn.call({"from": acct.address})
         except (ContractLogicError, ContractCustomError, ValueError) as e:

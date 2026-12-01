@@ -1,0 +1,74 @@
+Hot Wallet Guard: local repair validation, December 1, 2026
+
+Branch: fix/verification-findings, based on e30c27e.
+Local changes are uncommitted. GitHub, running watchtowers, hosted page and
+deployed contracts were not updated. No on-chain transactions were submitted.
+
+FIXED IN SOURCE
+1. Watchtower history/cooldowns and pending responses are saved atomically.
+   Restarts restore the detector. Legacy checkpoints replay from a verified quiet
+   window or deployment boundary. Expired replay incidents warm the detector
+   without pausing. The original replay cutoff survives a restart.
+2. Pause responses retry independently of log deduplication. Signed bytes/hash
+   are saved before broadcast; unknown outcomes are reconciled before any retry.
+   Retries reuse the same signature/nonce. Unresolved outcomes withhold health.
+3. Reorgs roll back to verified retained checkpoints and restore detector state.
+   Unknown ancestry fails closed. Logs are requested by block hash, preventing
+   a stale number-range backend from silently returning an empty replacement.
+4. Detection and inclusion latency use the first counted outflow. Trigger block
+   and first block are recorded separately.
+5. Subscription payments require platform-approved registries. Funded epochs
+   retain their payer and reserve. Aggregate claims/refunds cannot consume other
+   epochs' reserves. Revocation stops new payments but allows funded settlement.
+   A new Subscription deployment is required; current Sepolia billing is old code.
+6. Dashboard warns on expired freshness estimates and snapshots older than30s.
+   Observed chain state is distinguished from estimates. Timelock events are
+   folded chronologically per schedule cycle; histories exclude ahead-of-snapshot
+   logs after failed refreshes.
+7. Scene0 now fails for missing/invalid evidence and wrong chain; JSON output uses
+   RPC aliases and omits credentials. A sanitized historical watcher exporter
+   excludes provider URLs, errors, arbitrary free text and keys.
+8. Read-only ops no longer needs a relayer key. Duplicate owner keys cannot count
+   toward the local quorum. CI now includes Python and dashboard regressions.
+
+VERIFICATION
+- Solidity:75 tests pass, including original Safe integration/scenario/invariant
+  tests and new subscription/accounting regressions.
+- Python:41 tests pass (+3 unittest subtests) across watchtower/tests, ops/tests,
+  scene0/tests, script/tests. One installed websockets dependency emits a known
+  deprecation warning; no test fails.
+- Dashboard:7 Node tests pass. JS syntax, Forge formatting, contract build/size
+  checks and git diff whitespace checks pass.
+- The independent watchtower review found three additional important cases;
+  each was reproduced and repaired. The final migration fix and later groups
+  were self-reviewed after the agent usage limit prevented further delegation.
+- A fresh read-only Scene0 run passed:3 distinct transfers, each checked on two
+  public Sepolia RPCs. Head12251932; sampled blocks12251930,12251929,12251928.
+  Evidence:scene0-2026-12-01.json. rpc-1=publicnode; rpc-2=Tenderly public Sepolia.
+- Historical evidence export:watchtower-2026-11-30.json,38 allowlisted records,
+  three watcher observations of ONE burst. Successful pause24s/2blocks;
+  competing reverted pause48s/4blocks. No new attack trial was performed.
+- Browser preview of the local repaired page timed out in the in-app browser;
+  dashboard validation here is syntax and production render-function tests.
+
+REPRODUCE (from repository root)
+forge test -vv
+forge build --sizes
+forge fmt --check
+python -m pytest watchtower/tests ops/tests scene0/tests script/tests -q
+node --check web/app.js
+node --test web/tests/*.test.cjs
+python -I scene0/scene0.py https://ethereum-sepolia-rpc.publicnode.com https://gateway.tenderly.co/public/sepolia --json-out evidence/scene0-new-run.json
+
+REMAINING BEFORE PAPER RESULTS / LIVE RELEASE
+- Deploy/review the new Subscription and enroll the intended registry. Update
+  deployment manifests only after actual deployment; update hosted page and
+  restart watchtowers with the repaired source, then repeat live acceptance scenes.
+- PRD N4/N5 comparative experiments remain unmeasured: trace ground-truth coverage,
+  monitoring-method latency/RPC calls, equivalent Safe/Allowance/protected gas,
+  and normal-workload false pauses. Unit tests and a historical export do not
+  substitute for these experiments. Do not claim all PRD release criteria passed.
+- Billing enrollment trusts the platform to approve genuine registry deployments.
+  Per-epoch division residue remains isolated. Reorgs beyond64 retained range
+  checkpoints and unresolved orphaned signed transactions intentionally withhold
+  monitor health until operator reconciliation.

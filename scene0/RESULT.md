@@ -1,5 +1,7 @@
 # Scene 0: EIP-7708 precheck on Sepolia (run 2026-11-30)
 
+Historical evidence only. The current gate requires three validated samples at every supplied endpoint. This record has three matches on publicnode and one on 1rpc; it does not meet that stricter multi-endpoint criterion. The repaired gate was rerun successfully on December 1 with publicnode and Tenderly; see `../evidence/scene0-2026-12-01.json` for all six receipt checks.
+
 **Result: PASS.** Plain EOA-to-EOA ETH transfers on Sepolia (chain ID 11155111) carry a
 `Transfer(address,address,uint256)` log emitted by SYSTEM_ADDRESS
 `0xfffffffffffffffffffffffffffffffffffffffe`. The log's sender, recipient and amount

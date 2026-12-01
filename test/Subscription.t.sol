@@ -13,6 +13,8 @@ contract SubscriptionTest is Base {
     function setUp() public override {
         super.setUp();
         sub = new Subscription(platform, PRICE, 2_000, 2_000); // 20% platform, 20% guardians, 60% operators
+        vm.prank(platform);
+        sub.setRegistryAllowed(address(registry), true);
         vm.deal(exchange, 100 ether);
     }
 
@@ -117,5 +119,81 @@ contract SubscriptionTest is Base {
         _payEpochs(2);
         (uint256 paidThrough,) = sub.vaults(address(registry));
         assertEq(paidThrough, e + 5);
+    }
+
+    function test_onlyPlatformEnrollsKnownRegistries() public {
+        vm.expectRevert(Subscription.NotPlatform.selector);
+        sub.setRegistryAllowed(address(registry), false);
+        vm.prank(platform);
+        vm.expectRevert(Subscription.BadRegistry.selector);
+        sub.setRegistryAllowed(alice, true);
+        vm.prank(platform);
+        sub.setRegistryAllowed(address(registry), false);
+        vm.prank(exchange);
+        vm.expectRevert(Subscription.RegistryNotAllowed.selector);
+        sub.pay{value: PRICE}(registry, 1);
+    }
+
+    function test_revocationPreservesFundedSettlement() public {
+        uint256 e = registry.currentEpoch();
+        _payEpochs(1);
+        vm.prank(platform);
+        sub.setRegistryAllowed(address(registry), false);
+        assertTrue(sub.isPaid(registry));
+        vm.warp((e + 1) * EPOCH);
+        vm.prank(w1);
+        sub.claimOperator(registry, e);
+        assertEq(sub.balance(w1), 0.2 ether);
+    }
+
+    function test_unfundedEpochCannotBeSettled() public {
+        vm.expectRevert(Subscription.NotFunded.selector);
+        sub.refundUnearned(registry, 0);
+        vm.prank(w1);
+        vm.expectRevert(Subscription.NotFunded.selector);
+        sub.claimOperator(registry, 0);
+    }
+
+    function test_claimsCannotConsumeAnotherEpochReserve() public {
+        uint256 e = registry.currentEpoch();
+        _payEpochs(2);
+        vm.warp((e + 1) * EPOCH);
+        vm.mockCall(address(registry), abi.encodeCall(registry.totalHeartbeats, (e)), abi.encode(1));
+        vm.mockCall(address(registry), abi.encodeCall(registry.heartbeatCount, (e, w1)), abi.encode(1));
+        vm.mockCall(address(registry), abi.encodeCall(registry.heartbeatCount, (e, w2)), abi.encode(1));
+        vm.prank(w1);
+        sub.claimOperator(registry, e);
+        vm.prank(w2);
+        vm.expectRevert(Subscription.BadAccounting.selector);
+        sub.claimOperator(registry, e);
+        assertEq(sub.remainingOperatorPool(address(registry), e), 0);
+        assertEq(sub.remainingOperatorPool(address(registry), e + 1), 0.6 ether);
+        // A changed dependency response cannot refund a pool already claimed.
+        vm.mockCall(address(registry), abi.encodeCall(registry.totalHeartbeats, (e)), abi.encode(0));
+        vm.expectRevert(Subscription.BadAccounting.selector);
+        sub.refundUnearned(registry, e);
+    }
+
+    function test_refundPreventsSubsequentClaims() public {
+        vm.warp(block.timestamp + EPOCH);
+        uint256 e = registry.currentEpoch();
+        _payEpochs(1);
+        vm.warp((e + 1) * EPOCH);
+        sub.refundUnearned(registry, e);
+        vm.mockCall(address(registry), abi.encodeCall(registry.totalHeartbeats, (e)), abi.encode(1));
+        vm.mockCall(address(registry), abi.encodeCall(registry.heartbeatCount, (e, w1)), abi.encode(1));
+        vm.prank(w1);
+        vm.expectRevert(Subscription.AlreadyClaimed.selector);
+        sub.claimOperator(registry, e);
+        assertEq(sub.remainingOperatorPool(address(registry), e), 0);
+    }
+
+    function test_constructorRejectsInvalidBillingConfiguration() public {
+        vm.expectRevert(Subscription.BadConfig.selector);
+        new Subscription(address(0), PRICE, 2_000, 2_000);
+        vm.expectRevert(Subscription.BadConfig.selector);
+        new Subscription(platform, 0, 2_000, 2_000);
+        vm.expectRevert(Subscription.BadSplit.selector);
+        new Subscription(platform, PRICE, type(uint16).max, type(uint16).max);
     }
 }

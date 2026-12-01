@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "created_utc": "2026-12-01T18:34:42.228835+00:00",
+  "chain_id": 11155111,
+  "samples_required": 3,
+  "lookback": 40,
+  "confirmation_depth": 2,
+  "head": 12251932,
+  "providers": [
+    {
+      "label": "rpc-1",
+      "chain_id": 11155111
+    },
+    {
+      "label": "rpc-2",
+      "chain_id": 11155111
+    }
+  ],
+  "checks": [
+    {
+      "rpc": "rpc-1",
+      "block": 12251930,
+      "tx": "0x2f89a93163e784d12c934e85edc2ba59e4c3ed67eedfaa935e061b80ee253ed7",
+      "from": "0xce34a011cf4cfafd954a7f44c39778b7f74fa6f6",
+      "to": "0x4681059c84fd1989649c16df7e79b77452a3dad6",
+      "value_wei": 137152500438888,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000ce34a011cf4cfafd954a7f44c39778b7f74fa6f6",
+            "0x0000000000000000000000004681059c84fd1989649c16df7e79b77452a3dad6"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000007cbd4e119768"
+        }
+      ]
+    },
+    {
+      "rpc": "rpc-2",
+      "block": 12251930,
+      "tx": "0x2f89a93163e784d12c934e85edc2ba59e4c3ed67eedfaa935e061b80ee253ed7",
+      "from": "0xce34a011cf4cfafd954a7f44c39778b7f74fa6f6",
+      "to": "0x4681059c84fd1989649c16df7e79b77452a3dad6",
+      "value_wei": 137152500438888,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000ce34a011cf4cfafd954a7f44c39778b7f74fa6f6",
+            "0x0000000000000000000000004681059c84fd1989649c16df7e79b77452a3dad6"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000000007cbd4e119768"
+        }
+      ]
+    },
+    {
+      "rpc": "rpc-1",
+      "block": 12251929,
+      "tx": "0x38b78a22b49647e81ac2fb974cc7ffdf922517dbf429c9416f4e550c3ef12dc7",
+      "from": "0xc6392ad8a14794ea57d237d12017e7295bea2363",
+      "to": "0x3b759ab551b2e8dc02105caf9139809d10aa8ad4",
+      "value_wei": 25000000000000000,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c6392ad8a14794ea57d237d12017e7295bea2363",
+            "0x0000000000000000000000003b759ab551b2e8dc02105caf9139809d10aa8ad4"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000058d15e17628000"
+        }
+      ]
+    },
+    {
+      "rpc": "rpc-2",
+      "block": 12251929,
+      "tx": "0x38b78a22b49647e81ac2fb974cc7ffdf922517dbf429c9416f4e550c3ef12dc7",
+      "from": "0xc6392ad8a14794ea57d237d12017e7295bea2363",
+      "to": "0x3b759ab551b2e8dc02105caf9139809d10aa8ad4",
+      "value_wei": 25000000000000000,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000c6392ad8a14794ea57d237d12017e7295bea2363",
+            "0x0000000000000000000000003b759ab551b2e8dc02105caf9139809d10aa8ad4"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000058d15e17628000"
+        }
+      ]
+    },
+    {
+      "rpc": "rpc-1",
+      "block": 12251928,
+      "tx": "0x9d069c9e2caf102bb145dbd6f3f9d088f3d51e20468c6d44858d5feb82445333",
+      "from": "0x6cc9397c3b38739dacbfaa68ead5f5d77ba5f455",
+      "to": "0xbf7c9a8ced61d1067c4ec6afdfc3567ef518176b",
+      "value_wei": 2500000000000000000,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000006cc9397c3b38739dacbfaa68ead5f5d77ba5f455",
+            "0x000000000000000000000000bf7c9a8ced61d1067c4ec6afdfc3567ef518176b"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000022b1c8c1227a0000"
+        }
+      ]
+    },
+    {
+      "rpc": "rpc-2",
+      "block": 12251928,
+      "tx": "0x9d069c9e2caf102bb145dbd6f3f9d088f3d51e20468c6d44858d5feb82445333",
+      "from": "0x6cc9397c3b38739dacbfaa68ead5f5d77ba5f455",
+      "to": "0xbf7c9a8ced61d1067c4ec6afdfc3567ef518176b",
+      "value_wei": 2500000000000000000,
+      "pass": true,
+      "reason": "OK",
+      "status": "0x1",
+      "log_count": 1,
+      "system_logs": [
+        {
+          "address": "0xfffffffffffffffffffffffffffffffffffffffe",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x0000000000000000000000006cc9397c3b38739dacbfaa68ead5f5d77ba5f455",
+            "0x000000000000000000000000bf7c9a8ced61d1067c4ec6afdfc3567ef518176b"
+          ],
+          "data": "0x00000000000000000000000000000000000000000000000022b1c8c1227a0000"
+        }
+      ]
+    }
+  ],
+  "pass": true,
+  "samples_found": 3
+}
