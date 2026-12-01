@@ -36,6 +36,7 @@ from eth_account import Account
 from eth_utils import keccak
 from web3 import Web3
 from web3.exceptions import ContractCustomError, ContractLogicError
+from web3.logs import DISCARD
 
 REPO = Path(__file__).resolve().parent.parent
 ZERO = "0x0000000000000000000000000000000000000000"
@@ -220,7 +221,8 @@ class Ops:
         if ready == 0:
             sched = self.timelock.functions.schedule(Web3.to_checksum_address(to), value, data, 0)
             r = self.safe_tx(self.d["timelock"], 0, bytes.fromhex(sched._encode_transaction_data()[2:]), "schedule")
-            ready = self.timelock.events.Scheduled().process_receipt(r)[0]["args"]["readyAt"]
+            # The receipt also holds Safe events; skip them quietly instead of warning.
+            ready = self.timelock.events.Scheduled().process_receipt(r, errors=DISCARD)[0]["args"]["readyAt"]
         else:
             print(f"  already scheduled, matures at {ready}")
         if schedule_only:
