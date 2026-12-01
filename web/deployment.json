@@ -1,0 +1,32 @@
+{
+  "chainId": 11155111,
+  "coldWallet": "0x7b7ca7e245E6a8781F4b52Edd47f63699058cdF9",
+  "guardians": [
+    "0xDBBa4D0F5B71cD320d0b447904CeA9FDd7264706",
+    "0x5C5e7F9f57aC800e4046736056b2A47Ec697F6DA"
+  ],
+  "hotSigner": "0x74AE392852024192ddD668Fe3034FcA40A59fdeb",
+  "moduleGuard": "0xb7fe4c0fe9fcced133a38d1743463c15814452f7",
+  "ownerGuard": "0x00afa45f797772ae254594d786d0beba2fb3f1ef",
+  "owners": [
+    "0x41302D8E5c879960D4C26646cE1E53A4267FE18F",
+    "0xA1dd10323723008dE58e437B2831B86612F815C9",
+    "0xE2Bc3A5A71289C05d09bC317c63E4b5692670c27"
+  ],
+  "payoutModule": "0x554d5d512f633a4e948bfab62c5a373196cac242",
+  "platform": "0x7b7ca7e245E6a8781F4b52Edd47f63699058cdF9",
+  "registry": "0xb04004ce2e2e89e419bde8452ed2e404867b8590",
+  "safe": "0x335191a31cc31ad5aa4afe6c3afb5f152034b8f0",
+  "safeFactory": "0x14F2982D601c9458F93bd70B218933A6f8165e7b",
+  "safeSingleton": "0xFf51A5898e281Db6DfC7855790607438dF2ca44b",
+  "startBlock": 12246953,
+  "subscription": "0xef81a05f199b63d737a0878f96bde480693febbc",
+  "timelock": "0x596106b6cbf17c1e5e9da5340658b5322e7a29a1",
+  "token": "0xadf295758f2602062d7d374c95a3a6489b0538f1",
+  "watchers": [
+    "0x4cC5009BFfdF329Bfd98D5E86f823b73da0c1243",
+    "0xD7Ff28637F13440E9ff222fAcEEAe0733e7B4cF2",
+    "0x0CcFD645A4A09E3f0fB9917b1eDA5EB84fB290B6"
+  ],
+  "pendingTransactions": []
+}

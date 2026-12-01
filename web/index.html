@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hot Wallet Guard Status</title>
+  <meta name="description" content="Live on-chain status of a Safe hot wallet protected by Hot Wallet Guard on Sepolia: payout state, watchtower heartbeats, rolling budget, queued payouts and pauses.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%23176b5b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z"/></svg>
+        <div>
+          <h1>Hot Wallet Guard</h1>
+          <p class="sub">Live status of a protected Safe hot wallet · Sepolia testnet</p>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="conn" class="conn">connecting…</span>
+        <span id="head" class="mono"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="banner" class="banner b-loading" aria-live="polite">
+      <div class="banner-state">
+        <span class="dot"></span>
+        <h2 id="state-title">Reading the chain…</h2>
+      </div>
+      <p id="state-reason" class="reason">Status is read directly from the contracts on every block. No server sits in between.</p>
+      <div id="state-facts" class="facts"></div>
+    </section>
+
+    <section class="legend" aria-label="What each state means">
+      <div class="lg" data-s="0"><b>Open</b><span>Payouts allowed, within the rolling cap.</span></div>
+      <div class="lg" data-s="cap"><b>Budget used up</b><span>The cap for the window is spent. Payouts fail until older ones age out.</span></div>
+      <div class="lg" data-s="1"><b>Monitoring lockout</b><span>Too few watchtowers have a fresh heartbeat. Locks with no transaction.</span></div>
+      <div class="lg" data-s="2"><b>Watchtower pause</b><span>One watchtower saw abnormal outflow and paused for a fixed time.</span></div>
+      <div class="lg" data-s="3"><b>Incident pause</b><span>A guardian escalated, or the owners paused. Only the cold owners can resume.</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="card span2">
+        <div class="card-h">
+          <h3>Watchtowers</h3>
+          <span id="wt-summary" class="muted"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>Watchtower</th><th>Heartbeat</th><th>Checkpoint</th><th>Pause right</th></tr></thead>
+            <tbody id="watchers"><tr><td colspan="4" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">Each heartbeat vouches for a recent block hash the watchtower has fully processed. A heartbeat stays fresh for <span id="hb-life">–</span>. Below <span id="min-fresh">–</span> fresh watchtowers, the contracts refuse payouts by themselves, even if every watchtower is offline.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Rolling budget</h3><span id="win-label" class="muted"></span></div>
+        <div id="budgets"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Queued payouts</h3><span id="q-count" class="muted"></span></div>
+        <div id="queue"><p class="muted">Loading…</p></div>
+        <p class="note">Payouts above the threshold wait <span id="payout-delay">–</span> and are checked again when executed. Revoking the hot signer cancels its queue.</p>
+      </section>
+
+      <section class="card span2">
+        <div class="card-h"><h3>Pauses and incidents</h3><span class="muted">Response time is measured from the first outflow of the burst to the pause block.</span></div>
+        <div id="pauses"><p class="muted">Loading…</p></div>
+      </section>
+
+      <section class="card span2">
+        <div class="card-h">
+          <h3>Outflows seen by the watchtowers</h3>
+          <span class="muted">ETH from EIP-7708 system logs · tokens from Transfer logs</span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr><th>When</th><th>Amount</th><th>To</th><th>Source</th><th>Path</th><th>Tx</th></tr></thead>
+            <tbody id="outflows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note">The Safe's ETH payouts emit no application event of their own. Since Glamsterdam (EIP-7708), every ETH transfer leaves a <span class="mono">Transfer</span> log from <span class="mono">0xff…fe</span>, which is what the watchtowers read.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Pending security changes</h3><span id="tl-delay" class="muted"></span></div>
+        <div id="timelock"><p class="muted">Loading…</p></div>
+        <p class="note">Loosening changes, Safe configuration and cold sweeps need a matured timelock approval. Guardians can veto during review. Tightening is immediate.</p>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Policy</h3></div>
+        <dl id="policy" class="kv"><dt>Loading…</dt></dl>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Subscription</h3></div>
+        <dl id="subscription" class="kv"><dt>Loading…</dt></dl>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Contracts</h3><span class="muted">Sepolia</span></div>
+        <dl id="contracts" class="kv"></dl>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Read-only. Every value comes from public Sepolia RPC reads in your browser, refreshed each block. Demo parameters are deliberately small (60-second windows) so a whole incident fits in a presentation.</p>
+    <p id="err" class="err" hidden></p>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
