@@ -9,7 +9,7 @@ chain time reaches a threshold set below the on-chain cap.
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,7 @@ class Trigger:
     window_total: int
     threshold: int
     first_ts: int  # earliest outflow counted in the window
+    first_block: int
     last: Outflow  # the outflow that crossed the threshold
 
 
@@ -43,7 +44,7 @@ class RollingDetector:
     thresholds: dict[str, int]  # asset -> threshold (native units)
     _seen: set = field(default_factory=set)
     _events: dict = field(default_factory=dict)  # asset -> deque[Outflow]
-    _fired_until: dict = field(default_factory=dict)  # asset -> ts until which we don't re-fire
+    _fired: dict = field(default_factory=dict)  # asset -> (trigger block, cooldown expiration)
 
     def add(self, o: Outflow) -> Trigger | None:
         """Record an outflow. Returns a Trigger the first time the window total reaches the threshold."""
@@ -63,10 +64,10 @@ class RollingDetector:
         threshold = self.thresholds.get(o.asset)
         if threshold is None or total < threshold:
             return None
-        if now < self._fired_until.get(o.asset, 0):
+        if now < self._fired.get(o.asset, (0, 0))[1]:
             return None  # already fired for this burst
-        self._fired_until[o.asset] = now + self.window_s
-        return Trigger(o.asset, total, threshold, q[0].timestamp, o)
+        self._fired[o.asset] = (o.block_number, now + self.window_s)
+        return Trigger(o.asset, total, threshold, q[0].timestamp, q[0].block_number, o)
 
     def forget_blocks_after(self, block_number: int) -> int:
         """Reorg handling: drop outflows from blocks above `block_number`. Returns how many were dropped."""
@@ -78,7 +79,23 @@ class RollingDetector:
                     self._seen.discard(e.uid)
                     dropped += 1
             self._events[asset] = keep
+        self._fired = {asset: fire for asset, fire in self._fired.items() if fire[0] <= block_number}
         return dropped
+
+    def snapshot(self, timestamp: int) -> dict:
+        """Store only events and cooldowns that can affect a later block."""
+        return {"events": [asdict(o) for q in self._events.values() for o in q
+                           if o.timestamp > timestamp - self.window_s],
+                "fired": {asset: list(fire) for asset, fire in self._fired.items() if fire[1] > timestamp}}
+
+    def restore(self, snapshot: dict):
+        self._seen.clear()
+        self._events.clear()
+        for record in snapshot["events"]:
+            o = Outflow(**record)
+            self._events.setdefault(o.asset, deque()).append(o)
+            self._seen.add(o.uid)
+        self._fired = {asset: (block, until) for asset, (block, until) in snapshot["fired"].items()}
 
     def window_total(self, asset: str) -> int:
         return sum(e.amount for e in self._events.get(asset, ()))

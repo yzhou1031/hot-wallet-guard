@@ -24,7 +24,7 @@ contract Subscription {
 
     struct Vault {
         uint256 paidThroughEpoch; // exclusive: epochs [.., paidThroughEpoch) are paid
-        address payer; // receives unearned operator pools
+        address payer; // latest payer, informational; refunds use epochPayer
     }
 
     mapping(address => Vault) public vaults; // registry => vault
@@ -32,6 +32,11 @@ contract Subscription {
     mapping(address => mapping(uint256 => mapping(address => bool))) public claimed; // registry => epoch => who
     mapping(address => mapping(uint256 => bool)) public refunded;
     mapping(address => uint256) public balance;
+    mapping(address => bool) public registryAllowed;
+    mapping(address => mapping(uint256 => address)) public epochPayer;
+    mapping(address => mapping(uint256 => uint256)) public remainingOperatorPool;
+
+    event RegistryAllowed(address indexed registry, bool allowed);
 
     event Paid(
         address indexed registry, address indexed payer, uint256 fromEpoch, uint256 epochs, uint256 amount
@@ -50,9 +55,16 @@ contract Subscription {
     error HadReporters();
     error NoGuardians();
     error TransferFailed();
+    error NotPlatform();
+    error RegistryNotAllowed();
+    error BadRegistry();
+    error NotFunded();
+    error BadAccounting();
+    error BadConfig();
 
     constructor(address platform_, uint256 pricePerEpoch_, uint16 platformBps_, uint16 guardianBps_) {
-        if (platformBps_ + guardianBps_ > BPS) revert BadSplit();
+        if (platform_ == address(0) || pricePerEpoch_ == 0) revert BadConfig();
+        if (uint256(platformBps_) + guardianBps_ > BPS) revert BadSplit();
         platform = platform_;
         pricePerEpoch = pricePerEpoch_;
         platformBps = platformBps_;
@@ -60,8 +72,25 @@ contract Subscription {
         operatorBps = BPS - platformBps_ - guardianBps_;
     }
 
+    /// @notice The platform vets direct registry deployments before accepting payments.
+    /// Revocation prevents new payments; already funded epochs remain settleable.
+    function setRegistryAllowed(address registry, bool allowed) external {
+        if (msg.sender != platform) revert NotPlatform();
+        if (allowed) {
+            if (registry.code.length == 0) revert BadRegistry();
+            try WatchtowerRegistry(registry).epochLength() returns (uint64 length) {
+                if (length == 0) revert BadRegistry();
+            } catch {
+                revert BadRegistry();
+            }
+        }
+        registryAllowed[registry] = allowed;
+        emit RegistryAllowed(registry, allowed);
+    }
+
     /// @notice Prepay `epochs` epochs of protection for the vault watched by `registry`.
     function pay(WatchtowerRegistry registry, uint256 epochs) external payable {
+        if (!registryAllowed[address(registry)]) revert RegistryNotAllowed();
         if (epochs == 0 || epochs > MAX_EPOCHS_PER_PAYMENT) revert BadPayment();
         if (msg.value != pricePerEpoch * epochs) revert BadPayment();
         address[] memory guardians = registry.getGuardians();
@@ -79,7 +108,9 @@ contract Subscription {
         uint256 operatorCut = operatorPerEpoch * epochs;
 
         for (uint256 e = start; e < start + epochs; ++e) {
-            operatorPool[r][e] += operatorPerEpoch;
+            epochPayer[r][e] = msg.sender;
+            operatorPool[r][e] = operatorPerEpoch;
+            remainingOperatorPool[r][e] = operatorPerEpoch;
         }
 
         uint256 perGuardian = guardianCut / guardians.length;
@@ -95,13 +126,18 @@ contract Subscription {
     /// @notice A watchtower claims its share of a closed epoch's operator pool, by counted heartbeats.
     function claimOperator(WatchtowerRegistry registry, uint256 epoch) external {
         address r = address(registry);
+        if (epochPayer[r][epoch] == address(0)) revert NotFunded();
+        if (refunded[r][epoch] || claimed[r][epoch][msg.sender]) revert AlreadyClaimed();
         if (epoch >= registry.currentEpoch()) revert EpochOpen();
-        if (claimed[r][epoch][msg.sender]) revert AlreadyClaimed();
         uint256 mine = registry.heartbeatCount(epoch, msg.sender);
         uint256 total = registry.totalHeartbeats(epoch);
         if (mine == 0 || total == 0) revert NothingEarned();
-        claimed[r][epoch][msg.sender] = true;
+        if (mine > total) revert BadAccounting();
         uint256 amount = (operatorPool[r][epoch] * mine) / total;
+        if (amount == 0) revert NothingEarned();
+        if (amount > remainingOperatorPool[r][epoch]) revert BadAccounting();
+        claimed[r][epoch][msg.sender] = true;
+        remainingOperatorPool[r][epoch] -= amount;
         balance[msg.sender] += amount;
         emit OperatorClaimed(r, epoch, msg.sender, amount);
     }
@@ -109,12 +145,15 @@ contract Subscription {
     /// @notice If no watchtower reported during a paid epoch, its operator pool goes back to the payer.
     function refundUnearned(WatchtowerRegistry registry, uint256 epoch) external {
         address r = address(registry);
+        if (epochPayer[r][epoch] == address(0)) revert NotFunded();
         if (epoch >= registry.currentEpoch()) revert EpochOpen();
         if (registry.totalHeartbeats(epoch) != 0) revert HadReporters();
         if (refunded[r][epoch]) revert AlreadyClaimed();
+        if (remainingOperatorPool[r][epoch] != operatorPool[r][epoch]) revert BadAccounting();
         refunded[r][epoch] = true;
-        uint256 amount = operatorPool[r][epoch];
-        balance[vaults[r].payer] += amount;
+        uint256 amount = remainingOperatorPool[r][epoch];
+        remainingOperatorPool[r][epoch] = 0;
+        balance[epochPayer[r][epoch]] += amount;
         emit PoolRefunded(r, epoch, amount);
     }
 
@@ -127,6 +166,7 @@ contract Subscription {
     }
 
     function isPaid(WatchtowerRegistry registry) external view returns (bool) {
-        return vaults[address(registry)].paidThroughEpoch > registry.currentEpoch();
+        uint256 through = vaults[address(registry)].paidThroughEpoch;
+        return through != 0 && through > registry.currentEpoch();
     }
 }
