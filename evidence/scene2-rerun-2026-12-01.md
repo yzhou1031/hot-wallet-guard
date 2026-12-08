@@ -47,8 +47,15 @@ The pause was included **2 blocks after the burst, but 60 s later**. Sepolia blo
 
 The earliest detection (13.6 s) came after block 12252014 had already been produced. The next block came after a
 48 s gap, about three missed slots. Detection was as fast as on Nov 30 (14–29 s then, 14–17 s now). The extra
-inclusion time came from the chain, not the watchtowers. The pause still landed within the 60 s window, at its
-boundary.
+inclusion time came from the chain, not the watchtowers.
+
+The pause did **not** land inside the burst's cap window. The cap counts payouts in `(t − 60, t]`, and
+`PayoutModule._charge` prunes any entry with `time <= t − 60`
+([`src/PayoutModule.sol`, lines 332–338](../src/PayoutModule.sol#L332-L338)). At block
+12252015, exactly 60 s after the burst, the burst had already left the window, so the cap was fully available again
+in the same block as the pause. Payouts ordered ahead of the pause in that block could have spent up to another
+full cap, subject to the remaining balance. The pause stopped later payouts; the cap still limited additional
+spending to the newly available allowance.
 
 Result:
 - The registry status went to `TemporarilyPaused`, paused by watcher 2 until 150 s after the burst
